@@ -50,7 +50,14 @@ function bonJour(){const j=jourNo(),f=S.flamme;if(S.jour.d!==j)S.jour={d:j,n:0};
  if(++S.jour.n!==BUT||f.d===j)return;
  const n=flamme();f.j=n?f.j-Math.max(0,j-f.d-1):0;f.n=n+1;f.d=j;f.max=Math.max(f.max,f.n);if(f.n%7===0)f.j=Math.min(2,f.j+1);
  Q.ev.push(['Flamme',f.n>1?f.n+' jours de suite':'Premier jour'])}
-let ac;const son=(...notes)=>{if(!S.son)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();for(const[f,t,l=.14,o='triangle']of notes){const g=ac.createGain(),x=ac.createOscillator(),a=ac.currentTime+t;x.type=o;x.frequency.value=f;g.gain.setValueAtTime(.13,a);g.gain.exponentialRampToValueAtTime(.001,a+l);x.connect(g).connect(ac.destination);x.start(a);x.stop(a+l)}}catch{}};
+// Sur iPhone : « playback » fait sortir le son même en mode silencieux, et le moteur audio doit démarrer pendant un toucher
+let ac=null;
+const reveil=()=>{if(!S.son)return null;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)()}if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch{return null}};
+const dort=()=>{const x=ac;ac=null;if(x)x.close().catch(()=>{})}; // iOS laisse parfois un moteur muet au retour dans l'appli : on repart à neuf
+for(const e of['touchend','click','keydown'])document.addEventListener(e,reveil,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dort()});
+const son=(...notes)=>{const c=reveil();if(!c)return;const joue=()=>{for(const[f,t,l=.16,o='triangle']of notes){const g=c.createGain(),x=c.createOscillator(),a=c.currentTime+.02+t;x.type=o;x.frequency.value=f;g.gain.setValueAtTime(o==='square'?.15:.4,a);g.gain.exponentialRampToValueAtTime(.001,a+l);x.connect(g).connect(c.destination);x.start(a);x.stop(a+l)}};
+ if(c.state==='running')joue();else c.resume().then(joue).catch(()=>{})};
 const GAMME=[523,587,659,784,880,1047,1175,1319,1568,1760],sonOk=()=>{const f=GAMME[Math.min(Q.serie,GAMME.length)-1]||523;son([f,0],[f*1.5,.07])},sonKo=()=>son([165,0,.25,'square']),sonFete=()=>son([523,0],[659,.1],[784,.2],[1047,.3,.5]);
 const fete=()=>{sonFete();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const b=document.createElement('div');b.className='conf';b.innerHTML=Array.from({length:46},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#d62f3a','#2459d6','#ffbe0b','#1fa35b','#7a35c9'][i%5]};animation-delay:${Math.random()*.5}s"></i>`).join('');document.body.append(b);setTimeout(()=>b.remove(),3200)};
 // XP : 10 fois les points du niveau, multipliés par la série en cours et par la question en or
@@ -250,7 +257,7 @@ async function partage(b){const t=`Quiz France, défi du ${new Date().toLocaleDa
 
 // ---- Gestes ----
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset,h=k=>k in s;
- if(h('subite'))speciale('subite');else if(h('defi'))speciale('defi');else if(h('part'))partage(b);else if(h('son')){S.son=!S.son;save();b.textContent='Son : '+(S.son?'oui':'non');sonFete()}
+ if(h('subite'))speciale('subite');else if(h('defi'))speciale('defi');else if(h('part'))partage(b);else if(h('son')){S.son=!S.son;save();b.textContent='Son : '+(S.son?'oui':'non');S.son?sonFete():dort()}
  else if(h('mode')){mode=s.mode;go('setup')}else if(h('go'))go(s.go);else if(h('vue')){S.vue=s.vue;save();vues()}
  else if(h('tog')){toggle(s.tog);b.textContent=inn(by[s.tog])?'Je connais, retirer des jeux':'Remettre dans les jeux'}
  else if(h('set')){const[k,v]=s.set.split(':'),c=cfg(mode);c[k]=k==='t'?v:k==='re'||k==='suite'?v==='1':+v;save();opts();nb()}
