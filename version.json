@@ -1,1 +1,9 @@
-{"v": "3"}
+{
+ "v": "3",
+ "applis": {
+  "accueil": "3",
+  "quiz-departements": "3",
+  "quiz-monde": "3",
+  "imposteur": "4"
+ }
+}

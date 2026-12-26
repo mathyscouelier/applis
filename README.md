@@ -12,8 +12,10 @@ Les crédits et licences des cartes et drapeaux sont dans le README de chaque ap
 
 ## Mettre à jour
 
-Après chaque modification, lancer `outils/version.sh` avant d'envoyer. Les applis ouvertes ou installées se rechargent alors seules, jamais en pleine partie.
+Chaque application a son propre numéro de version. Modifier seulement son dossier, puis lancer par exemple `outils/version.sh imposteur` avant d'envoyer. Seule cette application se recharge, jamais en pleine partie. Les données des joueurs ne sont pas touchées.
 
 ## Sauvegarde
 
 Le bouton « Sauvegarder ou récupérer mes données » copie les progrès de toutes les applis en un texte à garder, puis les remet en le collant.
+
+Dans Imposteur, ce bouton ne concerne que les données d'Imposteur.
