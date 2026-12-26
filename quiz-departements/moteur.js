@@ -21,12 +21,19 @@ const infos=m=>Object.keys(F).filter(k=>m==='loc'?k!=='loc'&&k!==G.groupe:m==='f
 const base=m=>({lv:m==='quiz'?0:0,info:m==='cite'?['nom']:m==='loc'?['nom']:m==='fiches'?['nom']:G.defaut,t:'0',len:m==='paires'?20:10,vies:0,re:true,suite:true});
 const TEMPS=[['0','Sans chrono'],['q5','5 s par question'],['q10','10 s par question'],['q20','20 s par question'],['g60','1 min en tout'],['g180','3 min en tout'],['g600','10 min en tout']];
 
+// ---- Barème : points par bonne réponse, selon le niveau (facile, moyen, difficile). Une info est acquise à 3 points ----
+const GAIN={quiz:[.5,1,1.5],loc:[.5,1,1.5],paires:[.5,.5,.5],vf:[.5,.5,.5],cite:[2,2.5,3]},ACQUIS=3,PLAFOND=2.5;
+// Le dernier demi-point se gagne seulement de tête : réponse écrite, carte en Difficile, ou Tous les citer
+const preuve=(m,lv)=>m==='cite'||lv===2&&(m==='quiz'||m==='loc');
+const fr=n=>String(n).replace('.',','),lab=k=>k==='nom'?'Nom':F[k].nom;
+
 // ---- Mémoire de ce navigateur ----
-let S={sc:{},out:[],auto:false,cfg:{},best:{},vue:G.defaut.find(k=>k!=='nom')};
+let S={sc:{},out:[],auto:false,cfg:{},best:{},vue:'tout'};
 try{const o=JSON.parse(localStorage.getItem(G.cle)||'null');if(o)Object.assign(S,G.reprise?G.reprise(o):o)}catch{}
 const save=()=>{try{localStorage.setItem(G.cle,JSON.stringify(S))}catch{}};
 const cfg=m=>S.cfg[m]=Object.assign(base(m),S.cfg[m]);
 const inn=d=>!S.out.includes(d.id),sc=(d,k)=>(S.sc[d.id]||{})[k]||0;
+const siens=d=>Object.keys(F).filter(k=>val(d,k)),total=d=>siens(d).reduce((t,k)=>t+sc(d,k),0),entier=d=>siens(d).every(k=>sc(d,k)>=ACQUIS);
 
 // ---- Quelles questions sont possibles ----
 function paires(m){let i=cfg(m).info.filter(k=>infos(m).includes(k));if(!i.length)i=['nom'];
@@ -37,7 +44,7 @@ function paires(m){let i=cfg(m).info.filter(k=>infos(m).includes(k));if(!i.lengt
 const cle=(a,b)=>b==='loc'?'loc':b==='nom'?a:b;
 const val=(d,k)=>k==='loc'?d.loc!==false:d[k];
 const pour=(d,ps)=>ps.filter(([a,b])=>val(d,a)&&(b==='tout'||val(d,b))&&(a==='loc'||b==='loc'||a===b||d[a]!==d[b]));
-const su=(d,ps)=>ps[0][1]!=='tout'&&ps[0][0]!==ps[0][1]&&ps.every(([a,b])=>sc(d,cle(a,b))>=3);
+const su=(d,ps)=>ps[0][1]!=='tout'&&ps[0][0]!==ps[0][1]&&ps.every(([a,b])=>sc(d,cle(a,b))>=ACQUIS);
 const pool=m=>{const ps=paires(m);return D.filter(d=>{const p=pour(d,ps);return inn(d)&&p.length&&!(S.auto&&su(d,p))})};
 const jum=(a,b)=>(G.jumeaux||[]).some(j=>j.includes(a.id)&&j.includes(b.id));
 // Fausses réponses tirées au hasard parmi les éléments en jeu, puis parmi les autres s'il en manque.
@@ -56,13 +63,16 @@ let view='home',mode='quiz',Q=null,carte=null,vite=0,fineOpen=false;
 const skin=m=>{const s=document.documentElement.style;s.setProperty('--acc',m?MODES[m].c:'#2459d6');s.setProperty('--on',m&&MODES[m].on||'#fff')};
 const unmap=()=>{carte?.fin?.();carte=null};
 function go(v){view=v;clearTimeout(vite);unmap();skin(v==='home'?null:mode);({home,setup,play,end})[v]();scrollTo(0,0)}
-const niv=(d,k)=>{const n=sc(d,k);return n>=3?'c':n?'b':'a'};
+const niv=(d,k)=>{if(k==='tout')return entier(d)?'c':total(d)?'b':'a';const n=sc(d,k);return n>=ACQUIS?'c':n?'b':'a'};
+const bilan=d=>`<div class="bilan">${siens(d).map(k=>`<span class="${niv(d,k)}">${lab(k)}<b>${niv(d,k)==='c'?'Acquis':fr(sc(d,k))+' sur 3'}</b></span>`).join('')}</div>${entier(d)?'<b class="fait">Département acquis</b>':''}`;
 function home(){
  app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Accueil</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
- <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div></section>${window.ACCUEIL?'<p style="margin-top:30px"><button data-sauve>Sauvegarder ou récupérer mes données</button></p>':''}`;
- let sel=null;carte=G.carte($('#mp'),{cls:d=>d.id===sel?'h':niv(d,S.vue),pick:id=>{if(!id)return;sel=id;carte.paint();$('#cd').innerHTML=G.fiche(by[id])+`<button data-tog="${id}">${inn(by[id])?'Je connais, retirer des jeux':'Remettre dans les jeux'}</button>`}});vues()}
+ <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div>
+ <div class="full"><h2>Régions</h2><p class="s">Une région est acquise quand tous ses départements le sont.</p><div class="regs">${GR.map(r=>{const l=D.filter(d=>d.r===r),n=l.filter(entier).length,p=l.reduce((t,d)=>t+total(d),0)/l.reduce((t,d)=>t+siens(d).length*ACQUIS,0);return `<div class="${n===l.length?'c':''}"><b>${r}</b><span>${n===l.length?'Acquise':n+' sur '+l.length}</span><div class="bar"><i style="width:${p*100}%"></i></div></div>`}).join('')}</div>
+ <details><summary>Comment gagner des points</summary><p class="s">Chaque info d'un département est acquise à 3 points.</p><table><tr><th></th><th>Facile</th><th>Moyen</th><th>Difficile</th></tr>${['vf','paires','quiz','loc','cite'].map(m=>`<tr><th>${MODES[m].t}</th>${GAIN[m].map(n=>`<td>+${fr(n)}</td>`).join('')}</tr>`).join('')}</table><p class="s">Une erreur enlève 1 point. Dans Tous les citer, un oubli n'enlève rien. Le dernier demi-point se gagne seulement en Difficile dans Quiz ou Localiser, ou dans Tous les citer.</p></details></div></section>${window.ACCUEIL?'<p style="margin-top:30px"><button data-sauve>Sauvegarder ou récupérer mes données</button></p>':''}`;
+ let sel=null;carte=G.carte($('#mp'),{cls:d=>d.id===sel?'h':niv(d,S.vue),pick:id=>{if(!id)return;sel=id;carte.paint();$('#cd').innerHTML=G.fiche(by[id])+bilan(by[id])+`<button data-tog="${id}">${inn(by[id])?'Je connais, retirer des jeux':'Remettre dans les jeux'}</button>`}});vues()}
 function vues(){const n={a:0,b:0,c:0};D.forEach(d=>n[niv(d,S.vue)]++);
- $('#vues').innerHTML=Object.keys(F).filter(k=>k!=='nom').map(k=>`<button class="pill" data-vue="${k}" aria-pressed="${S.vue===k}">${F[k].nom}</button>`).join('');
+ $('#vues').innerHTML=['tout',...Object.keys(F)].map(k=>`<button class="pill" data-vue="${k}" aria-pressed="${S.vue===k}">${k==='tout'?'Tout':lab(k)}</button>`).join('');
  $('#leg').innerHTML=[['a','--land','À apprendre'],['b','--b','En cours'],['c','--ok','Acquis']].map(([k,c,t])=>`<span style="--c:var(${c})">${t} ${n[k]}</span>`).join('');carte.paint()}
 const pill=(a,k,v,on,t)=>`<button class="pill" data-${a}="${k}${v===''?'':':'+v}" aria-pressed="${on}">${t}</button>`;
 function setup(){
@@ -74,7 +84,7 @@ function opts(){
  const m=mode,c=cfg(m),ps=paires(m),un=m==='cite';
  const sec=(t,p,b)=>`<section class="sec"><h2>${t}</h2>${p?`<p>${p}</p>`:''}${b}</section>`;
  const ex=m==='fiches'?'Recto : '+ps.map(p=>F[p[0]].nom.toLowerCase()).join(', ')+'. Verso : tout.':un?'':ps.length>3?'Le jeu mélange toutes les questions possibles.':'Questions : '+ps.map(([a,b])=>`${F[a].nom.toLowerCase()} → ${F[b].nom.toLowerCase()}`).join(', ')+'.';
- $('#opt').innerHTML=(NIV[m]?sec('Niveau',NIV[m][c.lv],`<div class="three">${['Facile','Moyen','Difficile'].map((t,i)=>pill('set','lv',i,c.lv===i,t)).join('')}</div>`):'')
+ $('#opt').innerHTML=(NIV[m]?sec('Niveau',NIV[m][c.lv]+`. Bonne réponse : +${fr(GAIN[m][c.lv])} point${GAIN[m][c.lv]>=2?'s':''}.`,`<div class="three">${['Facile','Moyen','Difficile'].map((t,i)=>pill('set','lv',i,c.lv===i,t)).join('')}</div>`):'')
  +sec(un?'Que veux-tu citer ?':m==='fiches'?'Ce qui est affiché au recto':'Sur quoi veux-tu jouer ?',un?'':(m==='fiches'?'':'Prends une info, plusieurs, ou tout. ')+ex,`<div class="row">${infos(m).map(k=>pill('info',k,'',c.info.includes(k),F[k].nom)).join('')}${un||infos(m).length<3?'':'<button data-info="*">Tout</button>'}</div>`)
  +(m==='fiches'?'':sec('Chrono','',`<div class="row">${TEMPS.filter(t=>!un||t[0][0]!=='q').map(([k,t])=>pill('set','t',k,c.t===k,t)).join('')}</div>`))
  +(un?'':sec(m==='paires'?'Nombre de paires':m==='fiches'?'Nombre de fiches':'Nombre de questions','',`<div class="row">${[10,20,50,0].map(n=>pill('set','len',n,c.len===n,n||'Tout')).join('')}</div>`))
@@ -118,7 +128,7 @@ function play(){
  if(m==='fiches')z.innerHTML=donne,barre('',`<button class="y grow" data-flip>Retourner</button>`);
  else if(m==='vf')z.innerHTML=donne+`<p class="qq">${F[q.b].vf} :</p><div class="show">${G.montre(by[q.x],q.b)}</div>`,barre('','<button class="grow" data-vf="0">Faux</button><button class="y grow" data-vf="1">Vrai</button>');
  else if(m==='loc'){z.innerHTML=`<p class="qq">${G.txt.ou}</p>${donne}<div class="mapbox big" id="mp"></div>`;barre('',`<button data-skip>Je ne sais pas</button><button class="y grow" data-ok disabled>Valider</button>`)}
- else{z.innerHTML=donne+`<p class="qq">${F[q.b].q}</p><div id="an"></div>`;const ecrit=lv===2&&texte().includes(q.b);
+ else{z.innerHTML=donne+`<p class="qq">${F[q.b].q}</p><div id="an"></div>`;const ecrit=lv===2&&!F[q.b].img;
   if(ecrit){const n=q.b==='num';$('#an').innerHTML=`<form><input id="rep" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" ${n?'inputmode="numeric" maxlength="3"':''} placeholder="Ta réponse" aria-label="Ta réponse">${n?'<button type="button" data-ch="A">A</button><button type="button" data-ch="B">B</button>':''}<button class="y">Valider</button></form><button data-skip style="width:100%;margin-top:8px">Je ne sais pas</button>`;$('#rep').focus({preventScroll:true})}
   else{q.op=mix([d.id,...leurres(d,q.b,[2,5,5][lv],q.a)]);$('#an').innerHTML=`<div class="ops ${F[q.b].img||q.b==='num'&&lv||q.op.length>4?'g':''}">${q.op.map(i=>`<button class="op" data-op="${i}">${cote(i,q.b)}</button>`).join('')}</div>`}}
  if($('#mp'))poser(d)}
@@ -133,13 +143,15 @@ function verif(v,d,k,a){
  const x=norm(v);if(!x)return false;const ok=[d,...(a==='drap'?D.filter(e=>jum(d,e)):[])];
  if(ok.some(e=>noms(e,k).includes(x)))return true;if(D.some(e=>noms(e,k).includes(x)))return false; // « Loire » ne vaut pas « Loiret »
  return ok.some(e=>noms(e,k).some(b=>dist(x,b)<=(b.length>9?2:b.length>4?1:0)))}
-const point=(d,k,n)=>{const s=S.sc[d.id]||(S.sc[d.id]={});s[k]=Math.max(0,Math.min(3,(s[k]||0)+n))};
+const point=(d,k,n)=>{const s=S.sc[d.id]||(S.sc[d.id]={}),v=s[k]||0;s[k]=n<0?Math.max(0,v+n):Math.max(v,Math.min(preuve(Q.m,Q.c.lv)?ACQUIS:PLAFOND,v+n))};
+const gagne=(d,k)=>point(d,k,GAIN[Q.m][Q.c.lv]);
+const etat=(d,k)=>{const n=sc(d,k),l=D.filter(x=>x.r===d.r);return `<span>${n<ACQUIS?`${lab(k)} : ${fr(n)} sur 3${n===PLAFOND&&!preuve(Q.m,Q.c.lv)?'. Termine en Difficile':''}`:l.every(entier)?`Région acquise : ${d.r}`:entier(d)?`Département acquis : ${d.nom}`:`${lab(k)} : acquis`}</span>`};
 const rate=id=>{Q.serie=0;if(!Q.miss.includes(id))Q.miss.push(id);if(Q.c.vies)Q.vies--};
 const fini=()=>Q.c.vies&&Q.vies<=0;
 const juste=()=>{Q.serie++;Q.top=Math.max(Q.top,Q.serie)};
 function juge(ok,pourquoi){
  if(Q.done)return;Q.done=true;const q=now(),d=by[q.id];if(!q.re)Q.tot++;
- if(ok){if(!q.re)Q.good++;juste();if(!q.re)point(d,cle(q.a,q.b),Q.c.lv===2&&Q.m!=='vf'?2:1)}
+ if(ok){if(!q.re)Q.good++;juste();if(!q.re){gagne(d,cle(q.a,q.b));if(q.b==='nom'&&$('#rep'))gagne(d,'nom')}} // écrire le nom prouve aussi qu'on le connaît
  else{rate(q.id);point(d,cle(q.a,q.b),-1);if(Q.c.re&&!fini()&&(q.re||0)<2){const r={id:q.id,a:q.a,b:q.b,re:(q.re||0)+1};if(Q.m==='vf')pile(r,Q.c.lv);remet(r)}}
  save();compte();
  if($('#rep'))$('#rep').blur();
@@ -147,7 +159,7 @@ function juge(ok,pourquoi){
  if(Q.m==='loc'||q.a==='loc'){let km='';if(Q.m==='loc'&&!ok&&carte.ecart)km=carte.ecart(d.id);carte.paint();carte.vise(d.id);if(km)pourquoi=(pourquoi||'Raté')+', '+km}
  if($('#gv')){$('#gv').innerHTML=G.fiche(d);if(Q.m==='loc'){$('.qq').remove();$('#z').append($('#gv'));scrollTo(0,0)}}
  if(!$('[data-op]')&&$('#an'))$('#an').innerHTML='';
- const txt=`<strong>${ok?(Q.serie>2?`Juste, ${Q.serie} de suite`:'Juste'):pourquoi||'Raté'}</strong>`+(ok?'':`<span>${d.nom}, ${G.resume(d)}</span>`);
+ const txt=`<strong>${ok?(Q.serie>2?`Juste, ${Q.serie} de suite`:'Juste'):pourquoi||'Raté'}</strong>`+(ok?'':`<span>${d.nom}, ${G.resume(d)}</span>`)+(ok&&q.re?'':etat(d,cle(q.a,q.b)));
  barre(txt,`<button data-ex="${d.id}">Je connais, retirer</button><button class="y grow" data-next>Suivant</button>`,ok?'var(--ok)':'var(--ko)');$('[data-next]').focus({preventScroll:true});
  if(ok&&Q.c.suite&&!fini())vite=setTimeout(next,Q.m==='vf'?700:1300)}
 function next(){clearTimeout(vite);if(fini()){Q.stop='Plus d\'erreur permise';return go('end')}Q.i++;go(Q.i<Q.list.length?'play':'end')}
@@ -158,7 +170,7 @@ function manche(){const q=now();const b=(i,s)=>`<button data-p="${s}:${i}" class
 function relie(el){const q=now(),[s,i]=el.dataset.p.split(':');if(Q.done)return;
  if(!Q.sel||Q.sel[0]===s){$$('.duo .sel').forEach(x=>x.classList.remove('sel'));Q.sel=[s,i];el.classList.add('sel');return}
  const [t,j]=Q.sel,o=$(`[data-p="${t}:${j}"]`);Q.sel=null;o.classList.remove('sel');
- if(i===j){q.ok.push(i);for(const x of[el,o]){x.classList.add('ok');x.disabled=true}Q.tot++;if(!q.bad.includes(i)){Q.good++;juste();point(by[i],cle(q.a,q.b),1)}save();if(q.ok.length===q.L.length)finManche()}
+ if(i===j){q.ok.push(i);for(const x of[el,o]){x.classList.add('ok');x.disabled=true}Q.tot++;if(!q.bad.includes(i)){Q.good++;juste();gagne(by[i],cle(q.a,q.b))}save();if(q.ok.length===q.L.length)finManche()}
  else{const g=s==='a'?i:j;if(!q.bad.includes(g)){q.bad.push(g);point(by[g],cle(q.a,q.b),-1)}rate(g);compte();for(const x of[el,o]){x.classList.remove('ko');void x.offsetWidth;x.classList.add('ko');setTimeout(()=>x.classList.remove('ko'),600)}if(fini())finManche('Plus d\'erreur permise')}}
 function finManche(t){const q=now();Q.done=true;const r=q.L.filter(i=>!q.ok.includes(i));r.forEach(i=>{Q.tot++;if(!Q.miss.includes(i))Q.miss.push(i)});save();
  const last=fini()||Q.i===Q.list.length-1;
@@ -175,7 +187,7 @@ function liste(){const lv=Q.c.lv,k=Q.k;
  return `<h3>${r}${show?` ${f.length}/${l.length}`:''}</h3><p class="blk">${l.map(d=>Q.found.includes(d.id)?`<span class="f">${d[k]}</span>`:Q.done?`<span class="m">${d[k]}</span>`:lv===0?`<span>${G.indice(d,k)}</span>`:'').join('')}</p>`}).join('')}
 function tape(entree){const r=$('#rep'),x=norm(r.value);if(!x||Q.done)return;const reste=Q.ids.filter(i=>!Q.found.includes(i)).map(i=>by[i]);
  const hit=reste.filter(d=>noms(d,Q.k).includes(x));
- if(hit.length&&(entree||!reste.some(d=>!hit.includes(d)&&noms(d,Q.k).some(n=>n.startsWith(x))))){hit.forEach(d=>{Q.found.push(d.id);juste()});r.value='';compte();liste();carte.paint();carte.vise(hit[0].id,true);barre(`<strong>${hit[0][Q.k]}</strong>`,'<button class="grow" data-give>J\'arrête, montre-moi le reste</button>','var(--ok)');if(Q.found.length===Q.ids.length)giveup('Tu les as tous !')}
+ if(hit.length&&(entree||!reste.some(d=>!hit.includes(d)&&noms(d,Q.k).some(n=>n.startsWith(x))))){hit.forEach(d=>{Q.found.push(d.id);juste();gagne(d,Q.k)});save();r.value='';compte();liste();carte.paint();carte.vise(hit[0].id,true);barre(`<strong>${hit[0][Q.k]}</strong>${etat(hit[0],Q.k)}`,'<button class="grow" data-give>J\'arrête, montre-moi le reste</button>','var(--ok)');if(Q.found.length===Q.ids.length)giveup('Tu les as tous !')}
  else if(entree){const deja=Q.ids.some(i=>Q.found.includes(i)&&noms(by[i],Q.k).includes(x));if(!deja&&Q.c.vies)Q.vies--;compte();r.select();barre(`<strong>${deja?'Déjà trouvé':'Pas dans la liste'}</strong>`,'<button class="grow" data-give>J\'arrête, montre-moi le reste</button>',deja?'var(--b)':'var(--ko)');if(fini())giveup('Plus d\'erreur permise')}}
 function giveup(t){Q.done=true;Q.good=Q.found.length;Q.tot=Q.ids.length;Q.miss=Q.ids.filter(i=>!Q.found.includes(i));$('.stick').hidden=true;$('.stick').style.display='none';liste();carte.paint();$('#rep').blur();barre(`<strong>${t||'Partie arrêtée'}</strong>`,'<button class="y grow" data-end>Voir le résultat</button>',Q.miss.length?'var(--ko)':'var(--ok)')}
 

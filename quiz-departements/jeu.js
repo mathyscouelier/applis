@@ -16,7 +16,7 @@ const SRC={
 "Provence-Alpes-Côte d'Azur":"04|Alpes-de-Haute-Provence|Digne-les-Bains;05|Hautes-Alpes|Gap;06|Alpes-Maritimes|Nice;13|Bouches-du-Rhône|Marseille;83|Var|Toulon;84|Vaucluse|Avignon",
 "Outre-mer":"971|Guadeloupe|Basse-Terre;972|Martinique|Fort-de-France;973|Guyane|Cayenne;974|La Réunion|Saint-Denis;976|Mayotte|Mamoudzou"};
 const AL={'95':['Pontoise','Cergy-Pontoise'],'91':['Évry'],'43':['Le Puy'],'51':['Châlons'],'976':['Dzaoudzi']};
-const D=[];for(const r in SRC)for(const s of SRC[r].split(';')){const[num,nom,pref]=s.split('|'),om=r==='Outre-mer';D.push({id:num,num,nom,pref,r,reg:om?null:r,loc:!om,alias:{pref:AL[num]||[],nom:num==='90'?['Belfort']:[]}})}
+const D=[];for(const r in SRC)for(const s of SRC[r].split(';')){const[num,nom,pref]=s.split('|'),om=r==='Outre-mer';D.push({id:num,num,nom,pref,r,reg:om?null:r,loc:!om,alias:{pref:AL[num]||[],nom:num==='90'?['Belfort']:[],reg:{"Provence-Alpes-Côte d'Azur":['PACA'],'Centre-Val de Loire':['Centre'],'Auvergne-Rhône-Alpes':['AURA']}[r]||[]}})}
 const ord=d=>d.num==='2A'?20:d.num==='2B'?20.5:+d.num;D.sort((a,b)=>ord(a)-ord(b));D.forEach((d,i)=>d.i=i);
 const by=Object.fromEntries(D.map(d=>[d.id,d])),OM=D.filter(d=>!d.loc);
 const plaque=d=>`<div class="plaque"><i>F</i><span>${d.nom}</span><b>${d.num}</b></div>`,ville=d=>`<div class="ville">${d.pref}</div>`;
