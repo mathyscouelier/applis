@@ -45,6 +45,7 @@ Les progrès restent dans le navigateur utilisé (localStorage). Rien n'est envo
 ## Fichiers
 
 - `moteur.js`, `style.css` : moteur de jeu et styles
+- `sons.js` : tous les sons, fabriqués dans le navigateur
 - `jeu.js` : données et affichage
 - `carte.js` : tracés des départements
 
