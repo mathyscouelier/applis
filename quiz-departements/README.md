@@ -13,6 +13,13 @@ Un jeu pour apprendre les 101 départements français : numéro, préfecture, r�
 | Vrai ou faux | Repérer les pièges |
 | Tous les citer | Tout taper de tête |
 
+Deux parties se lancent sans réglages depuis l'accueil :
+
+- **Mort subite** : une erreur et c'est fini, de plus en plus dur (3 puis 6 réponses, 15 s puis 6 s par question). Le record est gardé.
+- **Défi du jour** : 10 questions tirées de la date, identiques pour tout le monde, un seul essai, score à partager.
+
+Chaque bonne réponse donne de l'XP (rangs, de Hameau à Élysée). 10 bonnes réponses dans la journée entretiennent la flamme ; un joker gagné tous les 7 jours couvre un jour manqué.
+
 Niveau, informations, zones, chrono, longueur et erreurs permises se règlent avant chaque partie, selon le mode.
 
 ## Barème
