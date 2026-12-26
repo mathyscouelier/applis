@@ -1,4 +1,4 @@
-# Quiz des pays du monde
+# Quiz Monde
 
 Un jeu pour apprendre les 195 pays du monde : drapeau, capitale, continent et place sur un globe 3D. Il se joue dans le navigateur, sur téléphone ou ordinateur.
 

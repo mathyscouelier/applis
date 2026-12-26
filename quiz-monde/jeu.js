@@ -205,7 +205,7 @@ const D=L.map(([id,nom,cap,r,n,x,y,a,s])=>({id,nom,cap,r,cont:r,n,ll:[x,y],a,sim
 const URLS={};const src=id=>URLS[id]||(URLS[id]=URL.createObjectURL(new Blob([DRAPEAUX[id]],{type:'image/svg+xml'})));
 const img=(d,c='')=>`<img class="${c}" src="${src(d.id)}" alt="Drapeau" draggable="false">`;
 const dist=(a,b)=>d3.geoDistance(a.ll,b.ll);
-window.JEU={cle:'quiz-monde-1',titre:'Quiz des pays du monde',sous:'195 pays, leurs drapeaux, leurs capitales et un globe à faire tourner.',un:'pays',uns:'pays',groupe:'cont',defaut:['nom','drap','cap'],items:D,carte:creeGlobe(D),jumeaux:[['id','mc'],['td','ro']],
+window.JEU={cle:'quiz-monde-1',titre:'Quiz Monde',sous:'195 pays, leurs drapeaux, leurs capitales et un globe à faire tourner.',un:'pays',uns:'pays',groupe:'cont',defaut:['nom','drap','cap'],items:D,carte:creeGlobe(D),jumeaux:[['id','mc'],['td','ro']],
 champs:{drap:{nom:'Drapeau',img:true,q:'Quel est son drapeau ?',vf:'Son drapeau'},nom:{nom:'Pays',q:'Quel est ce pays ?',vf:'Ce pays est',tape:'Tape un pays'},cap:{nom:'Capitale',q:'Quelle est sa capitale ?',vf:'Sa capitale',tape:'Tape une capitale'},cont:{nom:'Continent',q:'Sur quel continent est-il ?',vf:'Son continent'},loc:{nom:'Localisation'}},
 txt:{loc:'Trouve le pays sur le globe 3D',locNiv:['Globe tourné vers le bon continent','Tout le globe, avec les frontières','Tout le globe, sans aucune frontière'],paires:'Associe drapeaux, pays et capitales',zone:'Quels pays ?',cherche:'Pays ou capitale',ou:'Où est ce pays ?',touche:'Fais tourner le globe et touche un pays pour voir sa fiche.'},
 montre:(d,k,p)=>k==='drap'?img(d,p?'':'flag'):k==='nom'?`<div class="nomf">${d.nom}</div>`:k==='cap'?`<div class="nomf">${d.cap}</div><span class="cap">capitale</span>`:`<div class="nomf">${d.cont}</div>`,

@@ -51,7 +51,7 @@ const unmap=()=>{carte?.fin?.();carte=null};
 function go(v){view=v;clearTimeout(vite);unmap();skin(v==='home'?null:mode);({home,setup,play,end})[v]();scrollTo(0,0)}
 const niv=(d,k)=>{const n=sc(d,k);return n>=3?'c':n?'b':'a'};
 function home(){
- app.innerHTML=`<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
+ app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Tous les quiz</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
  <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div></section>`;
  let sel=null;carte=G.carte($('#mp'),{cls:d=>d.id===sel?'h':niv(d,S.vue),pick:id=>{if(!id)return;sel=id;carte.paint();$('#cd').innerHTML=G.fiche(by[id])+`<button data-tog="${id}">${inn(by[id])?'Je connais, retirer des jeux':'Remettre dans les jeux'}</button>`}});vues()}
 function vues(){const n={a:0,b:0,c:0};D.forEach(d=>n[niv(d,S.vue)]++);

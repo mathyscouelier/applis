@@ -1,4 +1,4 @@
-# Quiz des départements
+# Quiz France
 
 Un jeu pour apprendre les 101 départements français : numéro, préfecture, région et place sur la carte. Il se joue dans le navigateur, sur téléphone ou ordinateur.
 
