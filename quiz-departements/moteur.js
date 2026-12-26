@@ -18,7 +18,7 @@ paires:{t:'Relier',s:G.txt.paires,c:'#ffbe0b',on:'#16181d',i:ic('<rect x="3" y="
 vf:{t:'Vrai ou faux',s:'Réponds vite, sans te faire piéger',c:'#c0246f',i:ic('<path d="M5 32l11 12L34 16" stroke-width="7"/><path d="M48 18l24 26M72 18L48 44" stroke-width="7"/>')},
 cite:{t:'Tous les citer',s:'Tape tout ce que tu connais de tête',c:'#7a35c9',i:ic('<path d="M6 12h30M6 30h44M6 48h20" stroke-width="7"/><path d="M42 38v20M37 38h10M37 58h10"/>')},
 // Les deux parties spéciales de l'accueil, sans réglages
-subite:{x:1,t:'Mort subite',c:'#d62f3a'},defi:{x:1,t:'Défi du jour',c:'#c2410c'}};
+subite:{x:1,t:'Mort subite',c:'#d62f3a'},defi:{x:1,t:'Défi du jour',c:'#c2410c'},duel:{x:1,t:'Duel',c:'#7a35c9'}};
 const NIV={quiz:['3 réponses tirées au hasard','6 réponses tirées au hasard','Tu écris la réponse, petites fautes acceptées'],loc:G.txt.locNiv,paires:['4 paires par manche','6 paires par manche','8 paires par manche'],vf:['Pièges tirés au hasard partout','Pièges tirés au hasard dans la même zone','Pièges tirés au hasard parmi les plus proches'],cite:['Un indice sur chaque nom manquant','Seulement le nombre qui manque par zone','Aucun repère, et Entrée obligatoire']};
 const infos=m=>Object.keys(F).filter(k=>m==='loc'?k!=='loc'&&k!==G.groupe:m==='fiches'?k!==G.groupe:m==='paires'?k!=='loc':m==='cite'?texte().includes(k)&&k!=='num':true);
 const base=m=>({lv:0,info:MODES[m].x?Object.keys(F):m==='cite'?['nom']:m==='loc'?['nom']:m==='fiches'?['nom']:G.defaut,t:'0',len:m==='paires'?20:10,vies:0,re:true,suite:true});
@@ -33,7 +33,8 @@ const unique=m=>m==='vf'||m==='paires';
 const fr=n=>String(n).replace('.',','),lab=k=>k==='nom'?'Nom':F[k].nom;
 
 // ---- Mémoire de ce navigateur ----
-let S={xp:null,son:true,jour:{d:0,n:0},flamme:{n:0,d:0,j:0,max:0},defi:{d:0,r:[]},sc:{},pt:{},out:[],auto:false,cfg:{},best:{},vue:'tout'};
+const neuf=()=>({duels:{},xp:null,son:true,jour:{d:0,n:0},flamme:{n:0,d:0,j:0,max:0},defi:{d:0,r:[]},sc:{},pt:{},out:[],auto:false,cfg:{},best:{},vue:'tout'});
+let S=neuf();
 try{const o=JSON.parse(localStorage.getItem(G.cle)||'null');if(o)Object.assign(S,G.reprise?G.reprise(o):o)}catch{}
 const save=()=>{try{localStorage.setItem(G.cle,JSON.stringify(S))}catch{}};
 const cfg=m=>S.cfg[m]=Object.assign(base(m),S.cfg[m]);
@@ -93,7 +94,7 @@ const remet=q=>{const n=Q.list.length,a=Math.min(Q.i+2,n);Q.list.splice(a+rnd(n-
 let view='home',mode='quiz',Q=null,carte=null,vite=0,fineOpen=false;
 const skin=m=>{const s=document.documentElement.style;s.setProperty('--acc',m?MODES[m].c:'#2459d6');s.setProperty('--on',m&&MODES[m].on||'#fff')};
 const unmap=()=>{carte?.fin?.();carte=null};
-function go(v){view=v;clearTimeout(vite);unmap();skin(v==='home'?null:mode);({home,setup,play,end})[v]();scrollTo(0,0)}
+function go(v){view=v;clearTimeout(vite);unmap();skin(v==='home'?null:v==='amis'?'duel':mode);({home,setup,play,end,amis:()=>EL?.vue()})[v]();scrollTo(0,0)}
 const niv=(d,k)=>{if(k==='tout')return entier(d)?'c':total(d)?'b':'a';const n=sc(d,k);return n>=ACQUIS?'c':n?'b':'a'};
 const bilan=d=>`<div class="bilan">${siens(d).map(k=>`<span class="${niv(d,k)}">${lab(k)}<b>${niv(d,k)==='c'?'Acquis':fr(sc(d,k))+' sur 3'}</b></span>`).join('')}</div>${entier(d)?'<b class="fait">Département acquis</b>':''}`;
 const grille=()=>S.defi.r.map(x=>x?'🟩':'🟥').join('');
@@ -101,6 +102,7 @@ function hub(){const f=flamme(),n=Math.min(BUT,auj()),fait=S.defi.d===jourNo()?S
  return `<section class="hub">${barreXP()}
  <div class="flam ${n>=BUT?'on':''}"><svg viewBox="0 0 24 28" width="30" height="35" aria-hidden="true"><path d="M12 1c1 5 8 8 8 16a8 8 0 0 1-16 0c0-4 2-6 3-9 1 2 2 3 3 3 1-3 0-6 2-10z" fill="currentColor"/></svg><div><b>${f?f+(f>1?' jours':' jour')+' de suite':'Allume ta flamme'}</b><small>${n>=BUT?'C\'est bon pour aujourd\'hui. Reviens demain.':`${n} sur ${BUT} bonnes réponses aujourd'hui`}${S.flamme.j&&f?`. ${S.flamme.j} joker${S.flamme.j>1?'s':''}`:''}</small><div class="bar"><i style="width:${n/BUT*100}%"></i></div></div></div>
  <button class="go" data-subite><b>Mort subite</b><span>Une erreur et c'est fini. De plus en plus dur.</span><em>${rec?'Record : '+rec:'Jouer'}</em></button>
+ ${EL?EL.carte():''}
  ${fait>=10?`<div class="defi"><b>Défi du jour : ${S.defi.r.filter(Boolean).length} sur 10</b><span class="gr">${grille()}</span><button data-part>Partager mon score</button></div>`:`<button class="defi" data-defi><b>Défi du jour</b><span>${fait?`Reprendre à la question ${fait+1}`:'10 questions, les mêmes pour tout le monde. Un seul essai.'}</span></button>`}</section>`}
 function home(){
  app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Accueil</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p>${hub()}<h2>S'entraîner</h2><div class="tiles">${Object.entries(MODES).filter(([,m])=>!m.x).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
@@ -150,12 +152,14 @@ function start(ids){
  go('play')}
 // Parties spéciales : tous les départements, réponses à choix, sans réglages
 const tire=l=>{const ps=paires('subite');return l.map(d=>{const[a,b]=mix(pour(d,ps))[0];return{id:d.id,a,b}})};
-function speciale(x){mode=x;const c={lv:x==='defi'?1:0,t:'q20',vies:x==='defi'?0:1,re:false,suite:true,len:0};
+const dix=()=>{const l=tire(mix(D).slice(0,10));for(const q of l)q.op=mix([q.id,...leurres(by[q.id],q.b,5,q.a,3)]);return l};
+function speciale(x,du){mode=x;const c={lv:x==='subite'?0:1,t:'q20',vies:x==='subite'?1:0,re:false,suite:true,len:0};
  Q={x,ev:[],xp:0,m:'quiz',c,i:0,good:0,tot:0,miss:[],serie:0,top:0,vies:c.vies,ms:0,left:0,done:false,sel:null,list:[]};
  if(x==='defi'){const j=jourNo();if(S.defi.d!==j){S.defi={d:j,r:[]};save()}
   let g=j*2654435761>>>0;graine=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32};
-  try{Q.list=tire(mix(D).slice(0,10));for(const q of Q.list)q.op=mix([q.id,...leurres(by[q.id],q.b,5,q.a,3)])}finally{graine=null}
+  try{Q.list=dix()}finally{graine=null}
   Q.jour=j;Q.i=Q.tot=S.defi.r.length;Q.good=S.defi.r.filter(Boolean).length}
+ else if(x==='duel'){const p=S.duels[du.id]||(S.duels[du.id]={r:[],ms:0});Object.assign(Q,{duel:du.id,nom:du.nom,ami:du.ami,list:du.q,i:p.r.length,tot:p.r.length,good:p.r.filter(Boolean).length,ms:p.ms})}
  else Q.list=tire(mix(D));
  go('play')}
 const palier=i=>i<10?[0,15]:i<25?[1,12]:i<50?[1,8]:[1,6];
@@ -202,7 +206,7 @@ const rate=id=>{Q.serie=0;if(!Q.miss.includes(id))Q.miss.push(id);if(Q.c.vies)Q.
 const fini=()=>Q.c.vies&&Q.vies<=0;
 const juste=()=>{Q.serie++;Q.top=Math.max(Q.top,Q.serie)};
 function juge(ok,pourquoi){
- if(Q.done)return;Q.done=true;const q=now(),d=by[q.id];let gain=0;if(!q.re)Q.tot++;if(Q.x==='defi'&&S.defi.d===Q.jour)S.defi.r.push(ok?1:0);
+ if(Q.done)return;Q.done=true;const q=now(),d=by[q.id];let gain=0;if(!q.re)Q.tot++;if(Q.x==='defi'&&S.defi.d===Q.jour)S.defi.r.push(ok?1:0);if(Q.x==='duel')Object.assign(S.duels[Q.duel],{r:[...S.duels[Q.duel].r,ok?1:0],ms:Q.ms});
  Q.deja=false;
  if(ok){if(!q.re)Q.good++;juste();if(!q.re){gagne(d,cle(q.a,q.b));if(q.b==='nom'&&$('#rep'))gagne(d,'nom');gain=reussi(q.or)}son(q.or?'or':'juste',Q.serie)} // écrire le nom prouve aussi qu'on le connaît
  else{if(Q.x==='subite'){son('bombe');boum()}else son('rate');rate(q.id);point(d,cle(q.a,q.b),-1);if(Q.c.re&&!fini()&&(q.re||0)<2){const r={id:q.id,a:q.a,b:q.b,re:(q.re||0)+1};if(Q.m==='vf')pile(r,Q.c.lv);remet(r)}}
@@ -248,10 +252,11 @@ function end(){
  const f=Q.m==='fiches',p=Q.tot?Math.round(Q.good/Q.tot*100):0,k=Q.x||Q.m+Q.c.lv,rec=S.best[k]||0;if(!f&&Q.top>rec){S.best[k]=Q.top;save()}
  const t=Math.round(Q.ms/1000),mi=Q.miss.map(i=>by[i]);
  const bat=Q.x==='subite'&&Q.good>rec,but=BUT-auj();
- app.innerHTML=`<div id="end"><h1>${bat?'Nouveau record !':Q.x==='defi'?'Défi du jour':Q.stop||(f?'Fiches terminées':mi.length?'Partie terminée':'Sans faute !')}</h1>${f?'':`<p><span class="big">${Q.good}</span> <b>${Q.x==='subite'?'de suite':'sur '+Q.tot}</b></p>${Q.x==='subite'&&!bat?`<p class="pres">${rec-Q.good?`Encore ${rec-Q.good+1} pour battre ton record de ${rec}.`:rec?'Record égalé. Encore une et tu le bats.':'La prochaine sera la bonne.'}</p>`:''}${Q.x==='defi'?`<p class="gr">${grille()}</p>`:''}${Q.ev.map(([t,n])=>`<div class="ev"><small>${t}</small><b>${n}</b></div>`).join('')}<div>${Q.xp?`<p class="gx">+${Q.xp} XP</p>`:''}${barreXP()}${but>0?`<p class="s">Encore ${but} bonne${but>1?'s':''} réponse${but>1?'s':''} aujourd'hui pour ta flamme.</p>`:''}</div><div class="facts"><div><b>${p} %</b><small>réussite</small></div><div><b>${Q.top}</b><small>${Q.top>rec&&Q.top>1?'de suite, record !':'de suite'}</small></div><div><b>${t>59?Math.floor(t/60)+' min '+String(t%60).padStart(2,'0'):t+' s'}</b><small>de jeu</small></div></div>`}
- <div class="row">${Q.x==='defi'?'<button class="y grow" data-part>Partager mon score</button><button class="grow" data-subite>Mort subite</button>':Q.x?'<button class="y grow gros" data-subite>Rejouer</button>':`${mi.length?'<button class="y grow" data-redo>Refaire mes erreurs</button>':''}<button class="grow ${mi.length?'':'y'}" data-again>Rejouer</button><button class="grow" data-go="setup">Changer les réglages</button>`}<button class="grow" data-go="home">Autres jeux</button></div>
+ app.innerHTML=`<div id="end"><h1>${bat?'Nouveau record !':Q.x==='defi'?'Défi du jour':Q.x==='duel'?'Duel contre '+esc(Q.nom):Q.stop||(f?'Fiches terminées':mi.length?'Partie terminée':'Sans faute !')}</h1>${f?'':`<p><span class="big">${Q.good}</span> <b>${Q.x==='subite'?'de suite':'sur '+Q.tot}</b></p>${Q.x==='subite'&&!bat?`<p class="pres">${rec-Q.good?`Encore ${rec-Q.good+1} pour battre ton record de ${rec}.`:rec?'Record égalé. Encore une et tu le bats.':'La prochaine sera la bonne.'}</p>`:''}${Q.x==='defi'?`<p class="gr">${grille()}</p>`:''}${Q.x==='duel'?`<p class="gr">${S.duels[Q.duel].r.map(x=>x?'🟩':'🟥').join('')}</p>`:''}<div id="res">${Q.x==='duel'?'<p>Envoi du score…</p>':''}</div>${Q.ev.map(([t,n])=>`<div class="ev"><small>${t}</small><b>${n}</b></div>`).join('')}<div>${Q.xp?`<p class="gx">+${Q.xp} XP</p>`:''}${barreXP()}${but>0?`<p class="s">Encore ${but} bonne${but>1?'s':''} réponse${but>1?'s':''} aujourd'hui pour ta flamme.</p>`:''}</div><div class="facts"><div><b>${p} %</b><small>réussite</small></div><div><b>${Q.top}</b><small>${Q.top>rec&&Q.top>1?'de suite, record !':'de suite'}</small></div><div><b>${t>59?Math.floor(t/60)+' min '+String(t%60).padStart(2,'0'):t+' s'}</b><small>de jeu</small></div></div>`}
+ <div class="row">${Q.x==='defi'?'<button class="y grow" data-part>Partager mon score</button><button class="grow" data-subite>Mort subite</button>':Q.x==='duel'?`<button class="y grow" data-amis>Voir mes amis</button><button class="grow" data-el="defie:${Q.ami}">Nouveau duel</button>`:Q.x?'<button class="y grow gros" data-subite>Rejouer</button>':`${mi.length?'<button class="y grow" data-redo>Refaire mes erreurs</button>':''}<button class="grow ${mi.length?'':'y'}" data-again>Rejouer</button><button class="grow" data-go="setup">Changer les réglages</button>`}<button class="grow" data-go="home">Autres jeux</button></div>
  ${mi.length?`<h2>À retravailler</h2><div class="miss">${mi.map(G.ligne).join('')}</div>`:''}</div>`;
- if(bat||Q.ev.length||Q.x==='defi'&&Q.good===Q.tot)fete()}
+ if(bat||Q.ev.length||Q.x==='defi'&&Q.good===Q.tot)fete();
+ if(!Q.fin){Q.fin=true;if(bat)Q.record=Q.good;EL?.finPartie(Q)}}
 async function partage(b){const t=`Quiz France, défi du ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} : ${S.defi.r.filter(Boolean).length} sur 10\n${grille()}\n${location.origin+location.pathname}`;
  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);b.textContent='Copié'}}catch(e){if(e.name!=='AbortError')b.textContent='Partage impossible ici'}}
 
@@ -280,12 +285,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(h('ex')){if(inn(by[s.ex]))toggle(s.ex);Q.list=Q.list.filter((q,i)=>i<=Q.i||q.id!==s.ex);next()}
  else if(h('next'))next();else if(h('give'))giveup();else if(h('end'))go('end');
  else if(h('redo'))start(Q.miss);else if(h('again'))pool(mode).length?start():go('setup')});
-document.addEventListener('submit',e=>{e.preventDefault();const v=$('#rep').value,q=now();if(v.trim())juge(verif(v,by[q.id],q.b,q.a))});
+document.addEventListener('submit',e=>{if(e.target.closest('#amis'))return;e.preventDefault();const v=$('#rep').value,q=now();if(v.trim())juge(verif(v,by[q.id],q.b,q.a))});
 document.addEventListener('keydown',e=>{if(view==='play'&&!Q.done&&/^[1-6]$/.test(e.key)&&e.target.tagName!=='INPUT')$$('[data-op]')[e.key-1]?.click()});
 
+const EL=window.EN_LIGNE&&window.EL?window.EL({app,esc,D,by,F,val,S:()=>S,save,go,fete,jourNo,vue:()=>view,questions:dix,duel:(id,q,nom,ami)=>speciale('duel',{id,q,nom,ami}),rang:x=>RANGS[rang(x)][0],
+ stats:()=>({xp:S.xp,record:S.best.subite||0,flamme:S.flamme.n,flamme_jour:S.flamme.d,acquis:D.filter(entier).length}),
+ peint:v=>{if(view!==v)return;const y=scrollY;v==='amis'?EL.vue():go(v);scrollTo(0,y)},
+ remplace:d=>{const son=S.son;S=Object.assign(neuf(),d||{xp:0,son});if(S.xp==null)S.xp=0;save()}}):null;
 if(S.xp==null)S.xp=Math.round(D.reduce((t,d)=>t+total(d),0)*10); // les points déjà gagnés donnent l'XP de départ
 // Reprise si la page se recharge en pleine partie
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,mode,Q}));
 const boot=d=>{if(d?.mode&&MODES[d.mode])mode=d.mode;if(d?.Q&&d.view==='play'){Q=d.Q;if(Q.done&&Q.m!=='cite')Q.i++;go('play')}else go(d?.view==='setup'?'setup':'home')};
 hot?.ready?hot.ready(boot):boot(hot?.data);
+EL?.debut();
 }

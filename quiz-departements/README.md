@@ -42,6 +42,10 @@ Il n'y a rien à installer. Télécharge le dépôt et ouvre `index.html` dans u
 
 Les progrès restent dans le navigateur utilisé (localStorage). Rien n'est envoyé ailleurs.
 
+## Jeu en ligne
+
+`en-ligne.js` ajoute comptes (pseudo et mot de passe), amis, duels, classements et progrès gardés dans le compte. Il s'active si la page définit `window.EN_LIGNE={url,cle}`. Le serveur est une base Supabase décrite dans `serveur/schema.sql` : les tables sont fermées, le site ne peut appeler que les fonctions `ef_*`. Les scores sont calculés par le navigateur, donc un joueur doué en informatique pourrait tricher.
+
 ## Fichiers
 
 - `moteur.js`, `style.css` : moteur de jeu et styles
