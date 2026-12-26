@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 n=$(( $(sed 's/[^0-9]//g' version.json) + 1 ))
 echo "{\"v\": \"$n\"}" > version.json
-sed -i -E "s/data-v=\"[0-9]+\"/data-v=\"$n\"/; s/\?v=[0-9]+/?v=$n/g" index.html quiz-*/index.html
+sed -i -E "s/data-v=\"[0-9]+\"/data-v=\"$n\"/; s/\?v=[0-9]+/?v=$n/g" index.html */index.html
 echo "Version $n"

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-v="2"><head><meta charset="utf-8">
+<html lang="fr" data-v="3"><head><meta charset="utf-8">
 <title>Quiz</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
@@ -9,12 +9,14 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#15171c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="quiz-departements/style.css?v=2">
+<link rel="stylesheet" href="quiz-departements/style.css?v=3">
 <style>a.tile{text-decoration:none;grid-template-columns:92px 1fr;align-items:center;align-content:center;gap:16px;min-height:140px}a.tile img{width:92px;height:92px;border-radius:21px}@media(max-width:700px){.tiles{grid-template-columns:1fr}}@media(min-width:820px){.tiles{grid-template-columns:1fr 1fr}}</style>
 </head><body><main><h1>Quiz</h1>
 <div class="tiles">
 <a class="tile" href="quiz-departements/" style="--acc:#d62f3a"><img src="icones/france-192.png" alt=""><span><b>Quiz France</b>101 départements : numéro, préfecture, région et place sur la carte</span></a>
 <a class="tile" href="quiz-monde/" style="--acc:#0b7d7a"><img src="icones/monde-192.png" alt=""><span><b>Quiz Monde</b>195 pays : drapeau, capitale, continent et place sur un globe 3D</span></a>
-</div></main>
-<script src="maj.js?v=2"></script>
+<a class="tile" href="imposteur/" style="--acc:#7a35c9"><img src="icones/imposteur-192.png" alt=""><span><b>Imposteur</b>Une même carte pour tous, sauf une personne. À jouer à plusieurs</span></a>
+</div><button data-sauve>Sauvegarder ou récupérer mes données</button></main>
+<script src="sauvegarde.js?v=3"></script>
+<script src="maj.js?v=3"></script>
 </body></html>

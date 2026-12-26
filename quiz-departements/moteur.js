@@ -1,7 +1,7 @@
 // Moteur commun. Chaque jeu fournit window.JEU : items, champs, affichage et carte (voir jeu.js).
 {
 const G=window.JEU,D=G.items,by=Object.fromEntries(D.map(d=>[d.id,d])),F=G.champs,GR=[...new Set(D.map(d=>d.r))].sort((a,b)=>(a==='Outre-mer')-(b==='Outre-mer')||a.localeCompare(b,'fr')),app=document.getElementById('app');
-const $=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)],rnd=n=>Math.floor(Math.random()*n);
+const $=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)],rnd=n=>{const m=Math.floor(2**32/n)*n,t=new Uint32Array(1);do crypto.getRandomValues(t);while(t[0]>=m);return t[0]%n}; // tirage uniforme
 const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>s.replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\bst\b/g,'saint').replace(/\bste\b/g,'sainte').replace(/^(les?|la|l|iles?|republique (du|de la|de)) /,'').replace(/^(la|l) /,'');
@@ -16,7 +16,7 @@ loc:{t:'Localiser',s:G.txt.loc,c:'#2459d6',i:ic('<circle cx="38" cy="32" r="27"/
 paires:{t:'Relier',s:G.txt.paires,c:'#ffbe0b',on:'#16181d',i:ic('<rect x="3" y="6" width="22" height="18" rx="4" fill="currentColor"/><rect x="3" y="38" width="22" height="18" rx="4"/><rect x="53" y="6" width="22" height="18" rx="4"/><rect x="53" y="38" width="22" height="18" rx="4" fill="currentColor"/><path d="M27 16l24 30"/>')},
 vf:{t:'Vrai ou faux',s:'Réponds vite, sans te faire piéger',c:'#c0246f',i:ic('<path d="M5 32l11 12L34 16" stroke-width="7"/><path d="M48 18l24 26M72 18L48 44" stroke-width="7"/>')},
 cite:{t:'Tous les citer',s:'Tape tout ce que tu connais de tête',c:'#7a35c9',i:ic('<path d="M6 12h30M6 30h44M6 48h20" stroke-width="7"/><path d="M42 38v20M37 38h10M37 58h10"/>')}};
-const NIV={quiz:['3 réponses bien différentes','4 réponses qui se ressemblent','Tu écris la réponse, petites fautes acceptées'],loc:G.txt.locNiv,paires:['4 paires par manche','6 paires par manche','8 paires par manche, qui se ressemblent'],vf:['Les pièges se voient','Les pièges sont proches','Les pièges sont très proches'],cite:['Un indice sur chaque nom manquant','Seulement le nombre qui manque par zone','Aucun repère, et Entrée obligatoire']};
+const NIV={quiz:['3 réponses tirées au hasard','6 réponses tirées au hasard','Tu écris la réponse, petites fautes acceptées'],loc:G.txt.locNiv,paires:['4 paires par manche','6 paires par manche','8 paires par manche'],vf:['Pièges tirés au hasard partout','Pièges tirés au hasard dans la même zone','Pièges tirés au hasard parmi les plus proches'],cite:['Un indice sur chaque nom manquant','Seulement le nombre qui manque par zone','Aucun repère, et Entrée obligatoire']};
 const infos=m=>Object.keys(F).filter(k=>m==='loc'?k!=='loc'&&k!==G.groupe:m==='fiches'?k!==G.groupe:m==='paires'?k!=='loc':m==='cite'?texte().includes(k)&&k!=='num':true);
 const base=m=>({lv:m==='quiz'?0:0,info:m==='cite'?['nom']:m==='loc'?['nom']:m==='fiches'?['nom']:G.defaut,t:'0',len:m==='paires'?20:10,vies:0,re:true,suite:true});
 const TEMPS=[['0','Sans chrono'],['q5','5 s par question'],['q10','10 s par question'],['q20','20 s par question'],['g60','1 min en tout'],['g180','3 min en tout'],['g600','10 min en tout']];
@@ -40,9 +40,16 @@ const pour=(d,ps)=>ps.filter(([a,b])=>val(d,a)&&(b==='tout'||val(d,b))&&(a==='lo
 const su=(d,ps)=>ps[0][1]!=='tout'&&ps[0][0]!==ps[0][1]&&ps.every(([a,b])=>sc(d,cle(a,b))>=3);
 const pool=m=>{const ps=paires(m);return D.filter(d=>{const p=pour(d,ps);return inn(d)&&p.length&&!(S.auto&&su(d,p))})};
 const jum=(a,b)=>(G.jumeaux||[]).some(j=>j.includes(a.id)&&j.includes(b.id));
-function leurres(d,w,lv,n,g){
- const vu=new Set([d[w]]),c=D.filter(x=>x!==d&&!(jum(x,d)&&(w==='drap'||g==='drap'))).map(x=>[lv?G.proche(d,x,w)+Math.random()*(lv>1?1.5:5):(x.r===d.r?9:0)+Math.random()*8,x]).sort((a,b)=>a[0]-b[0]);
- const r=[];for(const[,x]of c){if(r.length>=n)break;if(!vu.has(x[w])&&(w!=='nom'||g!==G.groupe)){vu.add(x[w]);r.push(x.id)}}return r}
+// Fausses réponses tirées au hasard parmi les éléments en jeu, puis parmi les autres s'il en manque.
+// zone : 1 = même zone d'abord, 2 = les plus proches d'abord (Vrai ou faux, niveaux Moyen et Difficile)
+function leurres(d,w,n,g,zone){
+ const vu=new Set([d[w]]),c=D.filter(x=>x!==d&&val(x,w)&&x[w]!==d[w]&&!(jum(x,d)&&(w==='drap'||g==='drap')));
+ let avant=c.filter(inn);if(zone===1)avant=c.filter(x=>x.r===d.r);if(zone===2)avant=[...c].sort((a,b)=>G.proche(d,a,w)-G.proche(d,b,w)).slice(0,6);
+ const r=[];for(const x of[...mix(avant),...mix(c)]){if(r.length>=n)break;if(!vu.has(x[w])){vu.add(x[w]);r.push(x.id)}}return r}
+// Vrai ou faux : pile ou face à chaque question, même quand elle revient
+const pile=(q,lv)=>{const d=by[q.id];q.x=rnd(2)?d.id:leurres(d,q.b,1,q.a,lv)[0]||d.id;q.v=q.x===d.id;return q};
+// Une question ratée revient à une place tirée au hasard dans la suite
+const remet=q=>{const n=Q.list.length,a=Math.min(Q.i+2,n);Q.list.splice(a+rnd(n-a+1),0,q)};
 
 // ---- Écrans ----
 let view='home',mode='quiz',Q=null,carte=null,vite=0,fineOpen=false;
@@ -51,8 +58,8 @@ const unmap=()=>{carte?.fin?.();carte=null};
 function go(v){view=v;clearTimeout(vite);unmap();skin(v==='home'?null:mode);({home,setup,play,end})[v]();scrollTo(0,0)}
 const niv=(d,k)=>{const n=sc(d,k);return n>=3?'c':n?'b':'a'};
 function home(){
- app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Tous les quiz</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
- <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div></section>`;
+ app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Accueil</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
+ <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div></section>${window.ACCUEIL?'<p style="margin-top:30px"><button data-sauve>Sauvegarder ou récupérer mes données</button></p>':''}`;
  let sel=null;carte=G.carte($('#mp'),{cls:d=>d.id===sel?'h':niv(d,S.vue),pick:id=>{if(!id)return;sel=id;carte.paint();$('#cd').innerHTML=G.fiche(by[id])+`<button data-tog="${id}">${inn(by[id])?'Je connais, retirer des jeux':'Remettre dans les jeux'}</button>`}});vues()}
 function vues(){const n={a:0,b:0,c:0};D.forEach(d=>n[niv(d,S.vue)]++);
  $('#vues').innerHTML=Object.keys(F).filter(k=>k!=='nom').map(k=>`<button class="pill" data-vue="${k}" aria-pressed="${S.vue===k}">${F[k].nom}</button>`).join('');
@@ -85,17 +92,14 @@ const toggle=id=>{S.out=S.out.includes(id)?S.out.filter(x=>x!==id):[...S.out,id]
 function start(ids){
  const m=mode,c={...cfg(m)},ps=paires(m),p=ids?ids.map(i=>by[i]):pool(m);if(!p.length)return;
  Q={m,c,i:0,good:0,tot:0,miss:[],serie:0,top:0,vies:c.vies,ms:0,left:c.t[0]==='g'?+c.t.slice(1)*1000:0,done:false,sel:null,list:[]};
- const w=d=>{const l=pour(d,ps);return l.reduce((s,[a,b])=>s+sc(d,cle(a,b)),0)/l.length+Math.random()*2.5};
- let l=p.map(d=>[w(d),d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);const n=ids?0:c.len;
- if(n&&m!=='paires')while(l.length<n)l=l.concat(mix(p));l=n?l.slice(0,n):l;if(n<=p.length)l=mix(l);
+ let l=mix(p);const n=ids?0:c.len;
+ if(n&&m!=='paires')while(l.length<n)l=l.concat(mix(p));if(n)l=l.slice(0,n);
  if(m==='cite'){Q.ids=p.map(d=>d.id);Q.k=ps[0][0];Q.found=[];Q.list=[{}]}
  else if(m==='paires'){const k=[4,6,8][c.lv];let r=[...l];
-  if(c.lv===2)r.sort((a,b)=>a.r<b.r?-1:a.r>b.r?1:Math.random()-.5);
   while(r.length>1){const ok=mix(ps).find(([a,b])=>r.filter(d=>pour(d,[[a,b]]).length).length>1);if(!ok)break;const[a,b]=ok,t=[];
    for(const d of r)if(t.length<k&&pour(d,[[a,b]]).length&&!t.some(x=>x[a]===d[a]||x[b]===d[b]||jum(x,d)))t.push(d);
-   r=r.filter(d=>!t.includes(d));if(t.length<2)break;const i=t.map(d=>d.id);Q.list.push({a,b,L:mix(i),R:mix(i),ok:[],bad:[]})}Q.list=mix(Q.list);if(!Q.list.length){Q=null;return}}
- else Q.list=l.map(d=>{const o=pour(d,ps),x=Math.min(...o.map(([a,b])=>sc(d,cle(a,b)))),[a,b]=mix(o.filter(([a,b])=>sc(d,cle(a,b))===x))[0],q={id:d.id,a,b};
-  if(m==='vf'){q.v=!!rnd(2);q.x=q.v?d.id:leurres(d,b,c.lv,1,a)[0]||d.id;q.v=q.x===d.id}return q});
+   r=r.filter(d=>!t.includes(d));if(t.length<2)break;const i=t.map(d=>d.id);Q.list.push({a,b,L:mix(i),R:mix(i),ok:[],bad:[]})}if(!Q.list.length){Q=null;return}}
+ else Q.list=l.map(d=>{const[a,b]=mix(pour(d,ps))[0],q={id:d.id,a,b};return m==='vf'?pile(q,c.lv):q});
  go('play')}
 const now=()=>Q.list[Q.i],secs=()=>Q.c.t[0]==='q'?+Q.c.t.slice(1)*1000*(Q.m==='paires'?now().L.length:1):0;
 setInterval(()=>{if(view!=='play'||!Q||Q.done||document.hidden)return;Q.ms+=100;const b=$('.bar.t i');
@@ -116,7 +120,7 @@ function play(){
  else if(m==='loc'){z.innerHTML=`<p class="qq">${G.txt.ou}</p>${donne}<div class="mapbox big" id="mp"></div>`;barre('',`<button data-skip>Je ne sais pas</button><button class="y grow" data-ok disabled>Valider</button>`)}
  else{z.innerHTML=donne+`<p class="qq">${F[q.b].q}</p><div id="an"></div>`;const ecrit=lv===2&&texte().includes(q.b);
   if(ecrit){const n=q.b==='num';$('#an').innerHTML=`<form><input id="rep" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" ${n?'inputmode="numeric" maxlength="3"':''} placeholder="Ta réponse" aria-label="Ta réponse">${n?'<button type="button" data-ch="A">A</button><button type="button" data-ch="B">B</button>':''}<button class="y">Valider</button></form><button data-skip style="width:100%;margin-top:8px">Je ne sais pas</button>`;$('#rep').focus({preventScroll:true})}
-  else{q.op=mix([d.id,...leurres(d,q.b,lv,[2,3,5][lv],q.a)]);$('#an').innerHTML=`<div class="ops ${F[q.b].img||q.b==='num'&&lv||q.op.length>4?'g':''}">${q.op.map(i=>`<button class="op" data-op="${i}">${cote(i,q.b)}</button>`).join('')}</div>`}}
+  else{q.op=mix([d.id,...leurres(d,q.b,[2,5,5][lv],q.a)]);$('#an').innerHTML=`<div class="ops ${F[q.b].img||q.b==='num'&&lv||q.op.length>4?'g':''}">${q.op.map(i=>`<button class="op" data-op="${i}">${cote(i,q.b)}</button>`).join('')}</div>`}}
  if($('#mp'))poser(d)}
 function poser(d){const q=now(),L=Q.m==='loc',lv=Q.c.lv;
  carte=G.carte($('#mp'),{jeu:true,cls:x=>Q.done?(x===d?'ok':x.id===Q.sel?'ko':'q'):L?(x.id===Q.sel&&lv<2?'h':lv===0&&x.r!==d.r?'x':'q'):x===d?'h':'q',bords:()=>!L||lv<2||Q.done,pick:L?id=>{if(Q.done)return;Q.sel=id;carte.paint();$('[data-ok]').disabled=!id}:null,zone:L&&lv===0?d.r:null});
@@ -136,7 +140,7 @@ const juste=()=>{Q.serie++;Q.top=Math.max(Q.top,Q.serie)};
 function juge(ok,pourquoi){
  if(Q.done)return;Q.done=true;const q=now(),d=by[q.id];if(!q.re)Q.tot++;
  if(ok){if(!q.re)Q.good++;juste();if(!q.re)point(d,cle(q.a,q.b),Q.c.lv===2&&Q.m!=='vf'?2:1)}
- else{rate(q.id);point(d,cle(q.a,q.b),-1);if(Q.c.re&&!fini()&&(q.re||0)<2){const r={id:q.id,a:q.a,b:q.b,re:(q.re||0)+1};if(Q.m==='vf'){r.v=true;r.x=q.id}Q.list.splice(Math.min(Q.i+4,Q.list.length),0,r)}}
+ else{rate(q.id);point(d,cle(q.a,q.b),-1);if(Q.c.re&&!fini()&&(q.re||0)<2){const r={id:q.id,a:q.a,b:q.b,re:(q.re||0)+1};if(Q.m==='vf')pile(r,Q.c.lv);remet(r)}}
  save();compte();
  if($('#rep'))$('#rep').blur();
  for(const b of $$('[data-op]')){b.disabled=true;b.classList.add(b.dataset.op===d.id?'ok':b.dataset.op===Q.sel?'ko':'di')}
@@ -202,7 +206,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(h('p'))relie(b);
  else if(h('flip')){const d=by[now().id];Q.done=true;unmap();$('#z').innerHTML=`<div class="show">${G.fiche(d)}</div>${d.loc===false?'':'<div class="mapbox" id="mp"></div>'}`;if($('#mp')){carte=G.carte($('#mp'),{jeu:true,cls:x=>x===d?'h':'q',bords:()=>true});carte.vise(d.id)}
   barre('',`<button data-ex="${d.id}">Retirer</button><button class="grow" data-fi="0">À revoir</button><button class="y grow" data-fi="1">Je savais</button>`)}
- else if(h('fi')){const q=now();if(s.fi==='0'){if(!Q.miss.includes(q.id))Q.miss.push(q.id);Q.list.splice(Math.min(Q.i+4,Q.list.length),0,{...q})}next()}
+ else if(h('fi')){const q=now();if(s.fi==='0'){if(!Q.miss.includes(q.id))Q.miss.push(q.id);remet({...q})}next()}
  else if(h('ex')){if(inn(by[s.ex]))toggle(s.ex);Q.list=Q.list.filter((q,i)=>i<=Q.i||q.id!==s.ex);next()}
  else if(h('next'))next();else if(h('give'))giveup();else if(h('end'))go('end');
  else if(h('redo'))start(Q.miss);else if(h('again'))pool(mode).length?start():go('setup')});

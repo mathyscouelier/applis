@@ -1,5 +1,5 @@
 // Mise à jour automatique : compare la version de la page à version.json, puis recharge si besoin.
-// À chaque modification : augmenter version.json et data-v dans les trois index.html (outil : outils/version.sh).
+// À chaque modification : augmenter version.json et data-v dans chaque index.html (outil : outils/version.sh).
 {
 const ici=document.documentElement.dataset.v,racine=new URL('.',document.currentScript.src);let occupe=false;
 const verifie=async()=>{
