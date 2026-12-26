@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Quiz des départements</title>
+<meta name="claude:search" content="Jeu pour apprendre les 101 départements français : numéro, nom, préfecture, région et place sur la carte. Six jeux distincts : fiches, quiz, localiser sur la carte, relier des paires, vrai ou faux, tous les citer. Niveau, infos, zones, chrono et erreurs permises se règlent. Tuiles de couleur sur fond blanc. Quiz de géographie de France.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.plaque{display:flex;background:#fff;color:#16181d;border-radius:9px;overflow:hidden;width:min(440px,100%);min-height:72px;border:3px solid #16181d}.plaque>*{display:grid;place-items:center;font-weight:900}.plaque i{background:#1747a6;color:#fff;width:32px;align-items:end;padding-bottom:4px;font-style:normal}.plaque span{flex:1;font-size:clamp(21px,6.2vw,30px);line-height:1.08;padding:8px}.plaque b,.num{background:#1747a6;color:#fff;min-width:74px;font-size:31px;padding:4px 8px 0}.num{border-radius:12px;font-size:58px;line-height:1.2;font-weight:900;padding:8px 26px 0}
+.ville{background:#fff;color:#16181d;border:6px solid #d3222a;border-radius:9px;padding:9px 22px 5px;font-weight:900;font-size:clamp(21px,6vw,28px);line-height:1.15}
+.map{display:block;width:100%;height:auto}.map path{fill:var(--land);stroke:var(--bg);stroke-width:.9}.map svg path{stroke-width:.22}.map circle.l{fill:none;stroke:var(--line);stroke-width:2}
+.map .x{fill:var(--dim)}.map .b{fill:var(--b)}.map .c,.map .ok{fill:var(--ok)}.map .h{fill:#2459d6}.map .ko{fill:var(--ko)}.map.nu path:not(.ok,.ko){stroke:var(--land)}.map.nu .x{stroke:var(--dim)}.map .pin{fill:#ffb703;stroke:#16181d}
+.map rect{fill:var(--land)}.map text{font:900 15px Overpass,sans-serif;text-anchor:middle;fill:var(--ink);pointer-events:none}.map rect.h+text,.map rect.c+text{fill:#fff}.map rect.b+text{fill:#16181d}
+.tap{cursor:pointer}
+</style>
+</head><body><main id="app"><h1>Quiz des départements</h1></main>
+<script src="carte.js"></script>
+<script src="jeu.js"></script>
+<script src="moteur.js"></script>
+</body></html>
