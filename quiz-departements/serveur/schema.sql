@@ -28,7 +28,7 @@ create table prive.bravos(fil bigint not null references prive.fil on delete cas
 
 create function prive.err(t text) returns json language sql immutable as $$ select json_build_object('erreur', t) $$;
 create function prive.ip() returns text language sql stable as $$
- select coalesce(split_part(nullif(current_setting('request.headers', true), '')::json->>'x-forwarded-for', ',', 1), '?') $$;
+ select coalesce(h->>'cf-connecting-ip', split_part(h->>'x-forwarded-for', ',', 1), '?') from (select nullif(current_setting('request.headers', true), '')::json h) x $$;
 -- Vrai si la limite est dépassée ; sinon compte l'essai
 create function prive.trop(c text, n int, duree interval) returns boolean language plpgsql as $$
 begin
