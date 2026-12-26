@@ -22,13 +22,15 @@ const base=m=>({lv:m==='quiz'?0:0,info:m==='cite'?['nom']:m==='loc'?['nom']:m===
 const TEMPS=[['0','Sans chrono'],['q5','5 s par question'],['q10','10 s par question'],['q20','20 s par question'],['g60','1 min en tout'],['g180','3 min en tout'],['g600','10 min en tout']];
 
 // ---- Barème : points par bonne réponse, selon le niveau (facile, moyen, difficile). Une info est acquise à 3 points ----
-const GAIN={quiz:[.5,1,1.5],loc:[.5,1,1.5],paires:[.5,.5,.5],vf:[.5,.5,.5],cite:[2,2.5,3]},ACQUIS=3,PLAFOND=2.5;
+const GAIN={quiz:[.5,1,1.5],loc:[.5,1,1.5],paires:[.5,1,1.5],vf:[.5,1,1.5],cite:[2,2.5,3]},ACQUIS=3,PLAFOND=2.5;
 // Le dernier demi-point se gagne seulement de tête : réponse écrite, carte en Difficile, ou Tous les citer
 const preuve=(m,lv)=>m==='cite'||lv===2&&(m==='quiz'||m==='loc');
+// Vrai ou faux et Relier ne se cumulent pas : ensemble, ils apportent à une info le gain du meilleur niveau réussi, une seule fois
+const unique=m=>m==='vf'||m==='paires';
 const fr=n=>String(n).replace('.',','),lab=k=>k==='nom'?'Nom':F[k].nom;
 
 // ---- Mémoire de ce navigateur ----
-let S={sc:{},out:[],auto:false,cfg:{},best:{},vue:'tout'};
+let S={sc:{},pt:{},out:[],auto:false,cfg:{},best:{},vue:'tout'};
 try{const o=JSON.parse(localStorage.getItem(G.cle)||'null');if(o)Object.assign(S,G.reprise?G.reprise(o):o)}catch{}
 const save=()=>{try{localStorage.setItem(G.cle,JSON.stringify(S))}catch{}};
 const cfg=m=>S.cfg[m]=Object.assign(base(m),S.cfg[m]);
@@ -69,7 +71,7 @@ function home(){
  app.innerHTML=`${window.ACCUEIL?`<a class="retour" href="${window.ACCUEIL}">Accueil</a>`:''}<h1>${G.titre}</h1><p class="s" style="font-size:17px">${G.sous}</p><div class="tiles">${Object.entries(MODES).map(([k,m])=>`<button class="tile" data-mode="${k}" style="--acc:${m.c};--on:${m.on||'#fff'}">${m.i}<span><b>${m.t}</b>${m.s}</span></button>`).join('')}</div>
  <section class="prog"><h2>Tes progrès</h2><div class="row" id="vues"></div><div class="mapbox" id="mp"></div><div style="display:grid;gap:14px"><p class="leg" id="leg"></p><div class="show" id="cd"><p class="s">${G.txt.touche}</p></div></div>
  <div class="full"><h2>Régions</h2><p class="s">Une région est acquise quand tous ses départements le sont.</p><div class="regs">${GR.map(r=>{const l=D.filter(d=>d.r===r),n=l.filter(entier).length,p=l.reduce((t,d)=>t+total(d),0)/l.reduce((t,d)=>t+siens(d).length*ACQUIS,0);return `<div class="${n===l.length?'c':''}"><b>${r}</b><span>${n===l.length?'Acquise':n+' sur '+l.length}</span><div class="bar"><i style="width:${p*100}%"></i></div></div>`}).join('')}</div>
- <details><summary>Comment gagner des points</summary><p class="s">Chaque info d'un département est acquise à 3 points.</p><table><tr><th></th><th>Facile</th><th>Moyen</th><th>Difficile</th></tr>${['vf','paires','quiz','loc','cite'].map(m=>`<tr><th>${MODES[m].t}</th>${GAIN[m].map(n=>`<td>+${fr(n)}</td>`).join('')}</tr>`).join('')}</table><p class="s">Une erreur enlève 1 point. Dans Tous les citer, un oubli n'enlève rien. Le dernier demi-point se gagne seulement en Difficile dans Quiz ou Localiser, ou dans Tous les citer.</p></details></div></section>${window.ACCUEIL?'<p style="margin-top:30px"><button data-sauve>Sauvegarder ou récupérer mes données</button></p>':''}`;
+ <details><summary>Comment gagner des points</summary><p class="s">Chaque info d'un département est acquise à 3 points.</p><table><tr><th></th><th>Facile</th><th>Moyen</th><th>Difficile</th></tr>${['vf','paires','quiz','loc','cite'].map(m=>`<tr><th>${MODES[m].t}</th>${GAIN[m].map(n=>`<td>+${fr(n)}</td>`).join('')}</tr>`).join('')}</table><p class="s">Vrai ou faux et Relier ne se cumulent pas : pour chaque info, seul ton meilleur niveau compte, une fois. Une erreur enlève 1 point. Dans Tous les citer, un oubli n'enlève rien. Le dernier demi-point se gagne seulement en Difficile dans Quiz ou Localiser, ou dans Tous les citer.</p></details></div></section>${window.ACCUEIL?'<p style="margin-top:30px"><button data-sauve>Sauvegarder ou récupérer mes données</button></p>':''}`;
  let sel=null;carte=G.carte($('#mp'),{cls:d=>d.id===sel?'h':niv(d,S.vue),pick:id=>{if(!id)return;sel=id;carte.paint();$('#cd').innerHTML=G.fiche(by[id])+bilan(by[id])+`<button data-tog="${id}">${inn(by[id])?'Je connais, retirer des jeux':'Remettre dans les jeux'}</button>`}});vues()}
 function vues(){const n={a:0,b:0,c:0};D.forEach(d=>n[niv(d,S.vue)]++);
  $('#vues').innerHTML=['tout',...Object.keys(F)].map(k=>`<button class="pill" data-vue="${k}" aria-pressed="${S.vue===k}">${k==='tout'?'Tout':lab(k)}</button>`).join('');
@@ -84,7 +86,7 @@ function opts(){
  const m=mode,c=cfg(m),ps=paires(m),un=m==='cite';
  const sec=(t,p,b)=>`<section class="sec"><h2>${t}</h2>${p?`<p>${p}</p>`:''}${b}</section>`;
  const ex=m==='fiches'?'Recto : '+ps.map(p=>F[p[0]].nom.toLowerCase()).join(', ')+'. Verso : tout.':un?'':ps.length>3?'Le jeu mélange toutes les questions possibles.':'Questions : '+ps.map(([a,b])=>`${F[a].nom.toLowerCase()} → ${F[b].nom.toLowerCase()}`).join(', ')+'.';
- $('#opt').innerHTML=(NIV[m]?sec('Niveau',NIV[m][c.lv]+`. Bonne réponse : +${fr(GAIN[m][c.lv])} point${GAIN[m][c.lv]>=2?'s':''}.`,`<div class="three">${['Facile','Moyen','Difficile'].map((t,i)=>pill('set','lv',i,c.lv===i,t)).join('')}</div>`):'')
+ $('#opt').innerHTML=(NIV[m]?sec('Niveau',NIV[m][c.lv]+`. Bonne réponse : +${fr(GAIN[m][c.lv])} point${GAIN[m][c.lv]>=2?'s':''}${unique(m)?', une seule fois par info':''}.`,`<div class="three">${['Facile','Moyen','Difficile'].map((t,i)=>pill('set','lv',i,c.lv===i,t)).join('')}</div>`):'')
  +sec(un?'Que veux-tu citer ?':m==='fiches'?'Ce qui est affiché au recto':'Sur quoi veux-tu jouer ?',un?'':(m==='fiches'?'':'Prends une info, plusieurs, ou tout. ')+ex,`<div class="row">${infos(m).map(k=>pill('info',k,'',c.info.includes(k),F[k].nom)).join('')}${un||infos(m).length<3?'':'<button data-info="*">Tout</button>'}</div>`)
  +(m==='fiches'?'':sec('Chrono','',`<div class="row">${TEMPS.filter(t=>!un||t[0][0]!=='q').map(([k,t])=>pill('set','t',k,c.t===k,t)).join('')}</div>`))
  +(un?'':sec(m==='paires'?'Nombre de paires':m==='fiches'?'Nombre de fiches':'Nombre de questions','',`<div class="row">${[10,20,50,0].map(n=>pill('set','len',n,c.len===n,n||'Tout')).join('')}</div>`))
@@ -143,14 +145,17 @@ function verif(v,d,k,a){
  const x=norm(v);if(!x)return false;const ok=[d,...(a==='drap'?D.filter(e=>jum(d,e)):[])];
  if(ok.some(e=>noms(e,k).includes(x)))return true;if(D.some(e=>noms(e,k).includes(x)))return false; // « Loire » ne vaut pas « Loiret »
  return ok.some(e=>noms(e,k).some(b=>dist(x,b)<=(b.length>9?2:b.length>4?1:0)))}
-const point=(d,k,n)=>{const s=S.sc[d.id]||(S.sc[d.id]={}),v=s[k]||0;s[k]=n<0?Math.max(0,v+n):Math.max(v,Math.min(preuve(Q.m,Q.c.lv)?ACQUIS:PLAFOND,v+n))};
-const gagne=(d,k)=>point(d,k,GAIN[Q.m][Q.c.lv]);
-const etat=(d,k)=>{const n=sc(d,k),l=D.filter(x=>x.r===d.r);return `<span>${n<ACQUIS?`${lab(k)} : ${fr(n)} sur 3${n===PLAFOND&&!preuve(Q.m,Q.c.lv)?'. Termine en Difficile':''}`:l.every(entier)?`Région acquise : ${d.r}`:entier(d)?`Département acquis : ${d.nom}`:`${lab(k)} : acquis`}</span>`};
+const point=(d,k,n)=>{const s=S.sc[d.id]||(S.sc[d.id]={}),v=s[k]||0;if(n<0){const p=S.pt[d.id];if(p&&p[k])p[k]=Math.max(0,p[k]+n)}s[k]=n<0?Math.max(0,v+n):Math.max(v,Math.min(preuve(Q.m,Q.c.lv)?ACQUIS:PLAFOND,v+n))};
+const gagne=(d,k)=>{let n=GAIN[Q.m][Q.c.lv];Q.deja=false;
+ if(unique(Q.m)){const p=S.pt[d.id]||(S.pt[d.id]={}),v=p[k]||0;p[k]=Math.max(v,n);n=p[k]-v;Q.deja=!n} // S.pt : part déjà apportée par ces deux jeux
+ point(d,k,n)};
+const etat=(d,k)=>{const n=sc(d,k),l=D.filter(x=>x.r===d.r);return `<span>${n<ACQUIS?`${lab(k)} : ${fr(n)} sur 3${n===PLAFOND&&!preuve(Q.m,Q.c.lv)?'. Termine en Difficile':Q.deja?'. Points déjà comptés':''}`:l.every(entier)?`Région acquise : ${d.r}`:entier(d)?`Département acquis : ${d.nom}`:`${lab(k)} : acquis`}</span>`};
 const rate=id=>{Q.serie=0;if(!Q.miss.includes(id))Q.miss.push(id);if(Q.c.vies)Q.vies--};
 const fini=()=>Q.c.vies&&Q.vies<=0;
 const juste=()=>{Q.serie++;Q.top=Math.max(Q.top,Q.serie)};
 function juge(ok,pourquoi){
  if(Q.done)return;Q.done=true;const q=now(),d=by[q.id];if(!q.re)Q.tot++;
+ Q.deja=false;
  if(ok){if(!q.re)Q.good++;juste();if(!q.re){gagne(d,cle(q.a,q.b));if(q.b==='nom'&&$('#rep'))gagne(d,'nom')}} // écrire le nom prouve aussi qu'on le connaît
  else{rate(q.id);point(d,cle(q.a,q.b),-1);if(Q.c.re&&!fini()&&(q.re||0)<2){const r={id:q.id,a:q.a,b:q.b,re:(q.re||0)+1};if(Q.m==='vf')pile(r,Q.c.lv);remet(r)}}
  save();compte();

@@ -21,9 +21,11 @@ Chaque info d'un département (nom, numéro, préfecture, région, localisation)
 
 | Mode | Facile | Moyen | Difficile |
 | --- | --- | --- | --- |
-| Vrai ou faux, Relier | 0,5 | 0,5 | 0,5 |
+| Vrai ou faux, Relier (non cumulables) | 0,5 | 1 | 1,5 |
 | Quiz, Localiser | 0,5 | 1 | 1,5 |
 | Tous les citer | 2 | 2,5 | 3 |
+
+Vrai ou faux et Relier partagent une même part : pour chaque info, seul le meilleur niveau réussi compte, une seule fois.
 
 Une erreur enlève 1 point. Le dernier demi-point se gagne seulement en Difficile (Quiz ou Localiser) ou dans Tous les citer.
 
