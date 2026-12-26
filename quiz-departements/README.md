@@ -2,6 +2,8 @@
 
 Un jeu pour apprendre les 101 départements français : numéro, préfecture, région et place sur la carte. Il se joue dans le navigateur, sur téléphone ou ordinateur.
 
+Quatre onglets : Jouer, Carte (progrès), Amis, Moi (rang, flamme, réglages, compte).
+
 ## Les modes de jeu
 
 | Mode | Principe |
@@ -24,7 +26,7 @@ Niveau, informations, zones, chrono, longueur et erreurs permises se règlent av
 
 ## Barème
 
-Chaque info d'un département (nom, numéro, préfecture, région, localisation) est acquise à 3 points. Un département est acquis quand toutes ses infos le sont, une région quand tous ses départements le sont.
+Chaque info d'un département (numéro, préfecture, région, localisation) est acquise à 3 points. Un département est acquis quand toutes ses infos le sont, une région quand tous ses départements le sont.
 
 | Mode | Facile | Moyen | Difficile |
 | --- | --- | --- | --- |
@@ -34,7 +36,7 @@ Chaque info d'un département (nom, numéro, préfecture, région, localisation)
 
 Vrai ou faux et Relier partagent une même part : pour chaque info, seul le meilleur niveau réussi compte, une seule fois.
 
-Une erreur enlève 1 point. Le dernier demi-point se gagne seulement en Difficile (Quiz ou Localiser) ou dans Tous les citer.
+Une erreur enlève 1 point. Le dernier demi-point se gagne seulement en Difficile (Quiz ou Localiser) ou dans Tous les citer. Citer un département compte pour sa région (outre-mer : pour son numéro).
 
 ## Lancer le jeu
 

@@ -37,11 +37,11 @@ function carte(el,o){
  if(o.zone&&o.zone!=='Outre-mer'){const b=D.filter(d=>d.r===o.zone).map(d=>el.querySelector(`.map>path[data-id="${d.id}"]`).getBBox()),x0=Math.min(...b.map(q=>q.x)),y0=Math.min(...b.map(q=>q.y)),x1=Math.max(...b.map(q=>q.x+q.width)),y1=Math.max(...b.map(q=>q.y+q.height)),w=Math.max(x1-x0,(y1-y0)*613/585,60)*1.2,h=w*585/613;vb=[(x0+x1-w)/2,(y0+y1-h)/2,w,h].map(n=>+n.toFixed(1));draw()}
  return{paint:draw,vise(){if(o.pick){vb=null}draw()},fin(){el.removeEventListener('click',clic)}}}
 
-window.JEU={cle:'quiz-departements-1',titre:'Quiz France',sous:'101 départements à conquérir.',un:'département',groupe:'reg',defaut:['nom','num','pref'],items:D,carte,
+window.JEU={cle:'quiz-departements-1',titre:'Quiz France',un:'département',groupe:'reg',defaut:['nom','num','pref'],items:D,carte,
 champs:{num:{nom:'Numéro',q:'Quel est son numéro ?',vf:'Son numéro'},nom:{nom:'Département',q:'Quel est ce département ?',vf:'Ce département est',tape:'Tape un département'},pref:{nom:'Préfecture',q:'Quelle est sa préfecture ?',vf:'Sa préfecture',tape:'Tape une préfecture'},reg:{nom:'Région',q:'Dans quelle région est-il ?',vf:'Sa région'},loc:{nom:'Localisation'}},
-txt:{loc:'Pose le doigt au bon endroit de la carte',locNiv:['Carte zoomée sur la bonne région','Toute la France, avec les limites','Toute la France, sans aucune limite'],paires:'Associe numéros, noms et préfectures',zone:'Quels départements ?',cherche:'Nom, numéro ou ville',ou:'Où est ce département ?',touche:'Touche un département pour voir sa fiche.'},
+txt:{zone:'Départements',cherche:'Nom, numéro ou ville',ou:'Où est ce département ?'},
 montre:(d,k)=>k==='num'?`<div class="num">${d.num}</div>`:k==='nom'?`<div class="plaque"><span>${d.nom}</span></div>`:k==='pref'?ville(d)+'<span class="cap">préfecture</span>':`<div class="nomf">${d.reg}</div>`,
-fiche:d=>{const a=D[d.i-1],b=D[d.i+1];return plaque(d)+ville(d)+`<p class="near">${d.r}<br>Dans l'ordre : ${a?a.num+' '+a.nom+', ':''}<b>${d.num} ${d.nom}</b>${b?', '+b.num+' '+b.nom:''}</p>`},
+fiche:d=>{const a=D[d.i-1],b=D[d.i+1];return plaque(d)+ville(d)+`<p class="near">${d.r}<br>${a?a.num+' '+a.nom+' · ':''}<b>${d.num}</b>${b?' · '+b.num+' '+b.nom:''}</p>`},
 puce:d=>`<b>${d.num}</b>${d.nom}`,cherche:d=>[d.num,d.nom,d.pref,d.r].join(' '),resume:d=>`${d.num}, préfecture ${d.pref}`,court:(d,k)=>d[k],
 ligne:d=>`<div><b style="font-size:21px;min-width:38px">${d.num}</b><span>${d.nom}<small>${d.pref}, ${d.r}</small></span></div>`,
 indice:(d,k)=>k==='nom'?d.num:d.num+' '+d.nom,
